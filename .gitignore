@@ -1,0 +1,28 @@
+# Data (images are large; downloaded via histotile-fetch, never committed)
+/data/
+*.tif
+*.tiff
+
+# Model checkpoints & run artifacts
+/artifacts/
+*.pth
+# …except the small ResNet18 model committed for the hosted Streamlit demo
+!app/model/resnet18_macenko.pth
+
+# Generated figures (committed selectively into reports/figures for the README)
+/reports/figures/scratch/
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+
+# Tooling
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store

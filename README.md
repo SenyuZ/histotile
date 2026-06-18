@@ -1,0 +1,261 @@
+# histotile — H&E tissue-tile classification with a stain-generalisation study
+
+Classify colorectal **histopathology** tiles (NCT-CRC-HE-100K, 9 tissue classes)
+and answer the question a computational-pathology reviewer actually asks: **does
+stain normalisation make the model generalise better to unseen patients — and
+*where* does the model look?**
+
+It is built as a small, reproducible Python package: config-driven CLIs, a
+manifest-based non-destructive data split, ResNet18 transfer learning and a
+from-scratch CNN baseline, balanced/macro metrics + AUC, from-scratch Grad-CAM,
+and a controlled **stain-normalisation experiment** with a held-out-patient test
+set. The ML engine is shared in spirit with the author's
+[`solarsoil`](../solar_panels) project, so the portfolio reads as one codebase.
+
+> **Status (v1 — complete).** Installable, unit-tested (12/12) package; the full
+> stain experiment ran on the complete **100K + NONORM** releases on Apple-Silicon
+> **MPS**. **Headline result: on held-out patients (CRC-VAL-HE-7K), training on
+> Macenko-normalised tiles reaches 0.911 balanced accuracy vs 0.615 without
+> normalisation — a +0.30 cross-patient generalisation gain.** All figures below are
+> real; full numbers in [`reports/results.md`](reports/results.md). The interactive
+> Streamlit demo runs locally.
+> **v2:** HED stain-augmentation arm, UMAP feature-space figure, hosted demo link.
+
+---
+
+## Data at a glance
+
+NCT-CRC is nine colorectal tissue classes of 224×224 H&E tiles. They are visually
+distinct and moderately imbalanced — `DEB`/`STR` are under-represented while `BACK`
+is trivially separable — which is exactly why the headline metric is **balanced
+accuracy / macro-F1**, not raw accuracy.
+
+![Sample tiles by class](reports/figures/tile_montage.png)
+![Class balance](reports/figures/class_balance.png)
+
+*Real figures, generated from CRC-VAL-HE-7K by `scripts/make_eda_figures.py`.*
+
+---
+
+## The idea: does stain normalisation help generalise to unseen patients?
+
+A tile classifier is easy; the reviewer-facing question is whether **stain
+normalisation** buys **cross-patient generalisation**. The experiment trains two
+models that differ *only* in the stain of their training data:
+
+* **Macenko arm** — trained on NCT-CRC-HE-100K (Macenko-normalised)
+* **no-norm arm** — trained on NCT-CRC-HE-100K-NONORM (the same images, *not* normalised)
+
+**A data fact that shapes the design.** The normalised and NONORM releases are the
+same images with **independently-randomised filenames** — verified **zero filename
+overlap**, so there is *no recoverable correspondence* between a tile and its
+un-normalised twin. That rules out a shared normalised internal test (you cannot
+hold specific images out of the no-norm arm's training without knowing which NONORM
+files they are). So the design is:
+
+* each arm gets an **independent stratified split within its own release** (train/val/test);
+* the **clean, shared comparison is the external CRC-VAL-HE-7K** — normalised, **50
+  disjoint patients**, a *separate* release with **zero overlap** with either 100K.
+  Both arms are scored on identical inputs there — this is the patient-disjoint headline;
+* each arm also reports its **own in-domain held-out test** as a reference ceiling
+  (the no-norm arm's is in the NONORM domain, so it is not cross-comparable).
+
+The no-norm arm carries a realistic **train-raw / test-normalised domain-shift
+penalty** on the external set — exactly the deployment setting (a real system
+normalises its inputs), stated rather than hidden.
+
+The headline figure is **held-out-patient generalisation** — each arm's external
+(CRC-VAL-HE-7K) balanced accuracy with the in-domain test as a faded reference.
+Generated into `reports/figures/generalisation_gap.png` by
+`scripts/run_stain_experiment.py`.
+
+Every headline figure ships **with its interpretation** — the caption is treated as
+part of the figure, not an afterthought. The experiment writes a number-driven
+sentence under the comparison (which way it points and why), and the Grad-CAM grid is
+captioned with what the model attends to on tumour/stroma tiles. That one or two
+sentences of reading is where the domain knowledge actually shows.
+
+### Macenko normalisation
+
+![Raw vs Macenko](reports/figures/stain_macenko.png)
+
+*Top: raw NONORM tiles — note the real stain variation (bright-red muscle, varied
+pinks/purples). Bottom: Macenko-normalised onto a common reference, collapsing that
+variation. This is exactly the variation the no-norm model fails to handle on new
+patients. `torchstain` is used only for this figure and
+the demo toggle; training reads pre-normalised tiles, never normalising per-batch.*
+
+## Highlights
+
+| Capability | What it does | Module |
+|---|---|---|
+| **9-class tile classification** | ResNet18 transfer learning, two-stage fine-tuning | `histotile.train` · `models.cnn` |
+| **From-scratch baseline** | small 4-block CNN, on a 27k subset — quantifies what transfer buys | `models.cnn:SmallCNN` |
+| **Stain normalisation** | Macenko (via `torchstain`); raw-vs-Macenko **training arms** | `preprocess.stain` |
+| **Robust evaluation** | balanced accuracy + macro-F1 + macro-OVR-**AUC**, confusion matrices, **external held-out-patient** test | `metrics` · `evaluate` |
+| **Generalisation study** | held-out-patient stain experiment (no-norm vs Macenko) + comparison chart | `scripts/run_stain_experiment.py` · `viz.gap` |
+| **Explainability** | from-scratch **Grad-CAM** overlays + grid | `explain.gradcam` |
+| **EDA + training hygiene** | class balance · per-class tile montage · learning curves (both arms, shared axes) | `viz.eda` · `viz.curves` |
+
+`build_model` also exposes `efficientnet_b0` (the architecture code is backbone-agnostic),
+but a second backbone is intentionally **not** benchmarked — a second accuracy number is
+low-return next to the stain-generalisation result, and would just spend MPS compute.
+
+Engineering: config-driven CLIs, fixed seeds, a non-destructive manifest split,
+CUDA/MPS/CPU support, best/last checkpoints, metric history (JSON+CSV), unit tests.
+
+## Repository layout
+
+```
+histotile/
+├── src/histotile/
+│   ├── data/        fetch (Zenodo) · manifest · datasets (root-swappable)
+│   ├── preprocess/  stain.py  — Macenko normaliser + HED augment + before/after figure
+│   ├── models/      cnn.py    — resnet18 / efficientnet_b0 / smallcnn
+│   ├── explain/     gradcam.py
+│   ├── viz/         eda.py · gap.py
+│   ├── engine.py    train/inference loops + checkpoint IO
+│   ├── metrics.py   balanced-acc / macro-F1 / macro-OVR-AUC / confusion
+│   ├── train.py · evaluate.py · predict.py        (CLIs)
+├── configs/         resnet18_macenko · resnet18_nonorm · cnn_scratch
+├── scripts/         run_stain_experiment.py
+├── tests/           models · metrics · stain
+├── DATASET.md  ·  reports/results.md  ·  manifests/
+```
+
+## Install
+
+```bash
+python -m venv .venv && source .venv/bin/activate
+pip install -e ".[dev]"            # add ",viz,demo" for the v2 UMAP + Streamlit extras
+pytest                            # unit tests (no data needed)
+```
+
+## Usage
+
+```bash
+# 1. Fetch data (~16–18 GB for all; 7k is the smallest, good for a first look)
+histotile-fetch --dataset all --out data
+
+# 2. Manifests are built automatically by the experiment; to build them manually
+#    (one independent split per release — paths are relative to each release root):
+histotile-manifest --data-root data/NCT-CRC-HE-100K        --out manifests/nct_crc_100k_norm.csv   --kind internal
+histotile-manifest --data-root data/NCT-CRC-HE-100K-NONORM --out manifests/nct_crc_100k_nonorm.csv --kind internal
+histotile-manifest --data-root data/CRC-VAL-HE-7K          --out manifests/crc_val_7k.csv          --kind external
+
+# 3. Run the whole stain experiment (train both arms + evaluate in-domain + external + figure)
+python scripts/run_stain_experiment.py --data-dir data
+#    …or a fast wiring test first:
+python scripts/run_stain_experiment.py --data-dir data --smoke
+
+# 4. Architecture baseline (subset): from-scratch CNN vs ResNet18 on the same 27k tiles
+histotile-train --config configs/cnn_scratch.yaml
+histotile-train --config configs/resnet18_macenko.yaml --subset-per-class 3000 --out-dir artifacts/resnet18_subset
+
+# 5. Predict + Grad-CAM on a tile
+histotile-predict --model artifacts/resnet18_macenko/model.pth --image some_tile.tif --gradcam
+```
+
+## Results
+
+Both ResNet18 arms trained on the full 100K + NONORM releases (Apple-Silicon MPS).
+Headline metric is **balanced accuracy** (raw accuracy is inflated by the trivially-
+separable `BACK` class). The **external** column is the clean cross-arm comparison
+(identical held-out-patient inputs); the in-domain column is each arm's own held-out
+test in its own stain domain (a reference, not cross-comparable).
+
+| Arm | In-domain bal-acc | **External bal-acc** | External macro-F1 | External macro-AUC |
+|---|---|---|---|---|
+| no-norm | 0.996 | **0.615** | 0.555 | 0.954 |
+| **Macenko** | 0.999 | **0.911** | 0.908 | 0.986 |
+
+![Held-out-patient generalisation](reports/figures/generalisation_gap.png)
+
+**What this shows.** Both models nail their *in-domain* test (~0.99). But on a **new
+patient cohort**, the no-norm model **collapses to 0.615** balanced accuracy while the
+Macenko model **holds at 0.911** — a **+0.30 generalisation gain** from stain
+normalisation. This is the textbook computational-pathology failure mode: train on raw
+tiles → overfit to the training set's stain → fail on patients stained differently.
+(The no-norm arm also pays a realistic train-raw / test-normalised domain-shift penalty
+— exactly what a deployed system avoids by normalising its inputs.)
+
+*Where* the no-norm model breaks down vs the Macenko model on held-out patients
+(row-normalised confusion):
+
+| no-norm — scattered, stain-driven errors | Macenko — clean diagonal |
+|---|---|
+| ![no-norm external confusion](reports/figures/confusion_nonorm_external.png) | ![Macenko external confusion](reports/figures/confusion_macenko_external.png) |
+
+Under stain shift the no-norm model sends `BACK`→`DEB` (background read as debris),
+`ADI`→`MUS`, `LYM`→`DEB` and `STR`→`MUS`; tumour (`TUM`) survives. With normalisation
+the diagonal is clean — the only soft spot is `STR`↔`MUS` (stroma vs smooth muscle),
+a genuine morphological similarity.
+
+### Interpretability — where the model looks
+
+![Grad-CAM grid](reports/figures/gradcam_grid.png)
+
+Grad-CAM on held-out tiles (Macenko model), titled *true → predicted*. Green = correct,
+red = the two known weak spots (`STR→TUM`, `LYM→DEB`). The model attends to dense
+nuclei / glandular structure on tumour and epithelium rather than background.
+
+<details><summary>Training-stability (learning curves)</summary>
+
+![Learning curves](reports/figures/learning_curves.png)
+
+Both arms on shared axes — stable convergence, val tracking train, no overfitting.
+</details>
+
+## Interactive demo
+
+**▶️ Live demo:** _<!-- paste the Streamlit Community Cloud URL here after deploying -->
+deploy in two clicks — see [`DEPLOY.md`](DEPLOY.md)._
+&nbsp;|&nbsp; **Run locally:** `streamlit run app/streamlit_app.py`
+
+Drop a tile (or pick an example) → predicted tissue class + probabilities + Grad-CAM,
+with a **live Macenko toggle** to watch stain normalisation change the input and the
+prediction. The trained model is committed (`app/model/`), so the hosted app is
+self-contained — no GPU, CPU inference is sub-second.
+
+![Streamlit demo](reports/figures/demo_screenshot.png)
+
+## Three honest notes (stated because they *are* the methodology)
+
+1. **In-domain splits are not patient-disjoint** — the 100K release doesn't expose
+   reliable per-tile patient ids, so each arm's in-domain test is an optimistic
+   **upper bound**. `CRC-VAL-HE-7K` (50 disjoint patients, a separate release) is the
+   true held-out test, which is precisely why the **external comparison** is the
+   number that matters.
+2. **The two 100K releases have non-corresponding filenames** — same images, randomly
+   re-named (verified zero overlap). So there is no shared internal test across arms;
+   each arm uses its own split, the external 7K is the shared clean comparison, and the
+   no-norm arm's in-domain test (NONORM domain) is a reference only — not cross-comparable.
+3. **The two sets differ in intrinsic difficulty** — CRC-VAL-HE-7K has been found to
+   have *higher* class separability than the 100K, so they are not equivalent
+   benchmarks. The external result may be smaller or less intuitive than expected; we
+   report whatever it is rather than tune for a clean story.
+
+## Roadmap
+
+- **v1 — done:** EDA → Macenko vs no-norm → ResNet18 (+ from-scratch CNN baseline) →
+  balanced/macro metrics + AUC + confusion → external held-out-patient validation +
+  gap chart → Grad-CAM → local Streamlit demo → tests.
+- **v2:** HED stain-augmentation arm (+ Macenko+HED) for a 4-condition matrix; UMAP
+  feature-space figure (stain "batch effect"); **host the Streamlit demo** (Community
+  Cloud) and put the live link here.
+
+## References
+
+- Kather JN, Halama N, Marx A. *100,000 histological images of human colorectal
+  cancer and healthy tissue.* Zenodo (2018); Kather et al., *PLoS Medicine* 2019.
+- Macenko M et al. *A method for normalizing histology slides for quantitative
+  analysis.* ISBI 2009.
+- Vahadane A et al. *Structure-preserving color normalization…* IEEE TMI 2016.
+- Tellez D et al. *Quantifying the effects of data augmentation and stain color
+  normalization in CNNs for computational pathology.* Medical Image Analysis 2019.
+- Selvaraju RR et al. *Grad-CAM: Visual explanations from deep networks…* ICCV 2017.
+
+## Licence & acknowledgements
+
+Code under MIT. NCT-CRC data is CC BY 4.0 (Kather et al.) — see
+[`DATASET.md`](DATASET.md). ML engine adapted from the author's `solarsoil` project.

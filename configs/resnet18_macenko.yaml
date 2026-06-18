@@ -1,0 +1,26 @@
+# Stain experiment — Macenko arm. ResNet18 transfer learning, full data,
+# trained on the pre-normalised NCT-CRC-HE-100K (no on-the-fly normalisation).
+run_name: resnet18_macenko
+train_root: data/NCT-CRC-HE-100K          # Macenko-normalised release
+manifest: manifests/nct_crc_100k_norm.csv  # stratified split within this release
+out_dir: artifacts/resnet18_macenko
+
+backbone: resnet18
+pretrained: true
+img_size: 224
+batch_size: 64
+num_workers: 4
+augment: true                              # geometric only (flips/rotations)
+
+epochs: 12
+unfreeze_after: 3
+lr_head: 1.0e-4
+lr_finetune: 5.0e-5
+weight_decay: 1.0e-4
+step_size: 6
+gamma: 0.1
+use_class_weights: true
+patience: 4
+
+seed: 123
+device: auto

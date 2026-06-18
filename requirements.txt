@@ -1,0 +1,16 @@
+# Dependencies for the hosted Streamlit Community Cloud demo (CPU-only).
+#
+# This file is for the cloud deploy, NOT local dev — locally use `pip install -e ".[dev]"`.
+# IMPORTANT: in Streamlit Cloud → "Advanced settings", select **Python 3.12**.
+# The pinned CPU torch wheels are built for cp311/cp312 (no cp313 wheel exists for
+# this torch version), so a Python 3.13 runtime will fail to resolve torch.
+--extra-index-url https://download.pytorch.org/whl/cpu
+torch==2.12.0+cpu
+torchvision==0.27.0+cpu
+torchstain==1.3.0
+streamlit>=1.30
+pillow>=10.0
+numpy>=1.26
+pandas>=2.1
+matplotlib>=3.8
+pyyaml>=6.0

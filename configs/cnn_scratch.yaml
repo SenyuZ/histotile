@@ -1,0 +1,30 @@
+# Architecture baseline — small CNN trained from scratch on a 27k stratified
+# subset (3k tiles/class). Its counterpart is ResNet18 on the same subset:
+#   histotile-train --config configs/resnet18_macenko.yaml \
+#       --subset-per-class 3000 --out-dir artifacts/resnet18_subset
+# Expected (rote) result: transfer beats from-scratch — this just quantifies it.
+run_name: cnn_scratch
+train_root: data/NCT-CRC-HE-100K           # normalised domain for the comparison
+manifest: manifests/nct_crc_100k_norm.csv
+out_dir: artifacts/cnn_scratch
+subset_per_class: 3000
+
+backbone: smallcnn
+pretrained: false
+img_size: 224
+batch_size: 64
+num_workers: 4
+augment: true
+
+epochs: 15
+unfreeze_after: 0                          # train all params from epoch 0
+lr_finetune: 1.0e-3                         # the all-params LR for scratch training
+lr_head: 1.0e-3
+weight_decay: 1.0e-4
+step_size: 8
+gamma: 0.1
+use_class_weights: true
+patience: 5
+
+seed: 123
+device: auto

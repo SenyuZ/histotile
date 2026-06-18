@@ -15,6 +15,13 @@ model look when it decides?
 | Model | ResNet18 transfer learning + from-scratch Grad-CAM |
 | Result | Macenko stain normalisation lifts external balanced accuracy 0.615 → 0.911 (+0.30) on a patient-disjoint cohort; both arms ~0.99 in-domain |
 
+The two arms train on the public NCT-CRC-HE-100K dataset (Kather et al., CC BY 4.0): the
+Macenko-normalised release for one arm, the NONORM release for the other. I verified the two
+releases share zero filenames (each was randomised independently), so tiles cannot be matched
+across them and each arm gets its own split. The shared, clean comparison is the external
+CRC-VAL-HE-7K (50 disjoint patients, a separate release with zero overlap). Full provenance
+and licences are in [`DATASET.md`](DATASET.md).
+
 It is a small, reproducible Python package: config-driven CLIs, a manifest-based
 non-destructive data split, ResNet18 transfer learning with a from-scratch CNN baseline,
 balanced and macro metrics with AUC, from-scratch Grad-CAM, and a controlled

@@ -1,9 +1,19 @@
 # histotile — H&E tissue-tile classification with a stain-generalisation study
 
-I built histotile to classify colorectal histopathology tiles (NCT-CRC-HE-100K, 9 tissue
-classes) and to work through a question that matters in computational pathology: does
-stain normalisation help a model generalise to patients it has never seen, and where does
-the model actually look when it decides?
+[![tests](https://github.com/SenyuZ/histotile/actions/workflows/ci.yml/badge.svg)](https://github.com/SenyuZ/histotile/actions/workflows/ci.yml)
+
+I built histotile to answer a question that matters in computational pathology: does stain
+normalisation help a model generalise to patients it has never seen, and where does the
+model look when it decides?
+
+**[▶ Live demo](https://histotile.streamlit.app)**  ·  9-class colorectal H&E  ·  ResNet18  ·  held-out-patient validation
+
+| | |
+|---|---|
+| Task | 9-class colorectal histopathology tile classification |
+| Data | NCT-CRC-HE-100K (train) · CRC-VAL-HE-7K (external, 50 disjoint patients) |
+| Model | ResNet18 transfer learning + from-scratch Grad-CAM |
+| Result | Macenko stain normalisation lifts external balanced accuracy 0.615 → 0.911 (+0.30) on a patient-disjoint cohort; both arms ~0.99 in-domain |
 
 It is a small, reproducible Python package: config-driven CLIs, a manifest-based
 non-destructive data split, ResNet18 transfer learning with a from-scratch CNN baseline,
@@ -11,14 +21,11 @@ balanced and macro metrics with AUC, from-scratch Grad-CAM, and a controlled
 stain-normalisation experiment with a held-out-patient test set. I adapted the ML engine
 from my own [`solarsoil`](../solar_panels) project, so my portfolio reads as one codebase.
 
-> **Status (v1, complete).** Installable, unit-tested (13/13) package. The full stain
-> experiment ran on the complete 100K and NONORM releases on Apple-Silicon MPS. The
-> headline result: on held-out patients (CRC-VAL-HE-7K), training on Macenko-normalised
-> tiles reaches **0.911** balanced accuracy against **0.615** without normalisation, a
-> +0.30 cross-patient gain. All figures below are real; full numbers are in
-> [`reports/results.md`](reports/results.md). The interactive Streamlit demo is
-> [live](https://histotile.streamlit.app) and also runs locally. v2 will add an HED
-> stain-augmentation arm and a UMAP feature-space figure.
+> **Status (v1, complete).** The full stain experiment ran on the complete 100K and NONORM
+> releases on Apple-Silicon MPS; all figures below are real, with full numbers in
+> [`reports/results.md`](reports/results.md). The demo runs locally as well as
+> [hosted](https://histotile.streamlit.app), and the package ships 13/13 passing unit tests.
+> v2 will add an HED stain-augmentation arm and a UMAP feature-space figure.
 
 ---
 

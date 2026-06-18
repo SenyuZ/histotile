@@ -4,7 +4,7 @@ The ``--root`` is explicit and matters: to keep the stain experiment confound-fr
 we evaluate **both** arms on the *normalised* domain. So a NONORM-trained model is
 still pointed at the normalised 100K root for its internal test, and at the
 normalised CRC-VAL-HE-7K root for the external test. The no-normalisation arm thus
-carries a (realistic, deployment-honest) test-time domain-shift penalty.
+carries a (realistic, deployment-like) test-time domain-shift penalty.
 
 Reports balanced accuracy + macro-F1 + macro-OVR-AUC (the headline metrics) and
 writes metrics JSON + confusion-matrix PNGs.

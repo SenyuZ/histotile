@@ -26,7 +26,7 @@ from my own [`solarsoil`](../solar_panels) project, so my portfolio reads as one
 
 NCT-CRC is nine colorectal tissue classes of 224×224 H&E tiles. They are visually distinct
 but moderately imbalanced (`DEB` and `STR` are under-represented while `BACK` is trivially
-separable), which is why I report balanced accuracy and macro-F1 rather than raw accuracy.
+separable), which is why I report balanced accuracy and macro-F1 instead of raw accuracy.
 
 ![Sample tiles by class](reports/figures/tile_montage.png)
 ![Class balance](reports/figures/class_balance.png)
@@ -37,18 +37,18 @@ separable), which is why I report balanced accuracy and macro-F1 rather than raw
 
 ## The idea: does stain normalisation help generalise to unseen patients?
 
-A tile classifier on its own is easy. The more interesting question is whether stain
-normalisation actually buys cross-patient generalisation, so I trained two models that
-differ only in the stain of their training data:
+A tile classifier on its own is easy. The harder question is whether stain normalisation
+improves cross-patient generalisation, so I trained two models that differ only in the
+stain of their training data:
 
 * Macenko arm: trained on NCT-CRC-HE-100K (Macenko-normalised)
 * no-norm arm: trained on NCT-CRC-HE-100K-NONORM (the same images, not normalised)
 
 One data fact shaped the whole design. The normalised and NONORM releases are the same
-images but with independently randomised filenames, and I verified zero filename overlap,
-so there is no recoverable correspondence between a tile and its un-normalised twin. That
-rules out a shared normalised internal test, because you cannot hold specific images out of
-the no-norm arm's training without knowing which NONORM files they are. So the design is:
+images with independently randomised filenames (I checked: zero filename overlap). So a
+tile and its un-normalised twin can no longer be matched up. That rules out a shared
+normalised internal test, because you cannot hold specific images out of the no-norm arm's
+training without knowing which NONORM files they are. The design follows from that:
 
 * each arm gets an independent stratified split within its own release (train/val/test);
 * the clean, shared comparison is the external CRC-VAL-HE-7K, which is normalised, covers
@@ -58,18 +58,18 @@ the no-norm arm's training without knowing which NONORM files they are. So the d
   arm's sits in the NONORM domain, so it is not cross-comparable).
 
 The no-norm arm carries a realistic train-raw / test-normalised domain-shift penalty on the
-external set. That is exactly the deployment setting, since a real system normalises its
-inputs, so I state it rather than hide it.
+external set. That is the setting a deployed system runs in, since it normalises its inputs,
+so I state the penalty instead of hiding it.
 
 The headline figure is held-out-patient generalisation: each arm's external (CRC-VAL-HE-7K)
 balanced accuracy, with the in-domain test shown as a faded reference. It is generated into
 `reports/figures/generalisation_gap.png` by `scripts/run_stain_experiment.py`.
 
-I wanted the captions to do real work rather than just label the axes, so the experiment
-writes a number-driven sentence under the comparison (which way it points and why), and the
-Grad-CAM grid is captioned with what the model attends to on tumour and stroma tiles. That
-short bit of reading is where the domain knowledge actually shows, and it was the part I
-cared about most.
+I wanted the captions to carry information instead of just labelling the axes. So the
+experiment writes a number-driven sentence under the comparison (which way it points and
+why), and captions the Grad-CAM grid with what the model attends to on tumour and stroma
+tiles. Those one or two sentences are where the domain reading happens, and they were the
+part I cared about most.
 
 ### Macenko normalisation
 
@@ -77,8 +77,8 @@ cared about most.
 
 *Top: raw NONORM tiles, with the real stain variation visible (bright-red muscle, varied
 pinks and purples). Bottom: the same tiles Macenko-normalised onto a common reference,
-which collapses that variation. This is exactly the variation the no-norm model fails to
-handle on new patients. I use `torchstain` only for this figure and the demo toggle;
+which collapses that variation. This is the variation the no-norm model fails to handle on
+new patients. I use `torchstain` only for this figure and the demo toggle;
 training reads pre-normalised tiles and never normalises per batch.*
 
 ## Highlights
@@ -94,8 +94,8 @@ training reads pre-normalised tiles and never normalises per batch.*
 | EDA and training hygiene | class balance · per-class tile montage · learning curves (both arms, shared axes) | `viz.eda` · `viz.curves` |
 
 `build_model` also exposes `efficientnet_b0` (the architecture code is backbone-agnostic),
-but I deliberately did not benchmark a second backbone. Another accuracy number is
-low-return next to the stain-generalisation result and would just spend MPS compute.
+but I chose not to benchmark a second backbone. Another accuracy number is low-return next
+to the stain-generalisation result and would just spend MPS compute.
 
 Engineering: config-driven CLIs, fixed seeds, a non-destructive manifest split, CUDA/MPS/CPU
 support, best/last checkpoints, metric history (JSON and CSV), and unit tests.
@@ -157,8 +157,8 @@ histotile-predict --model artifacts/resnet18_macenko/model.pth --image some_tile
 Both ResNet18 arms were trained on the full 100K and NONORM releases (Apple-Silicon MPS).
 The headline metric is balanced accuracy, because raw accuracy is inflated by the trivially
 separable `BACK` class. The external column is the clean cross-arm comparison (identical
-held-out-patient inputs); the in-domain column is each arm's own held-out test in its own
-stain domain, which is a reference rather than something cross-comparable.
+held-out-patient inputs). The in-domain column is each arm's own held-out test in its own
+stain domain; it serves as a reference and is not comparable across arms.
 
 | Arm | In-domain bal-acc | External bal-acc | External macro-F1 | External macro-AUC |
 |---|---|---|---|---|
@@ -167,13 +167,12 @@ stain domain, which is a reference rather than something cross-comparable.
 
 ![Held-out-patient generalisation](reports/figures/generalisation_gap.png)
 
-Both models nail their in-domain test (around 0.99). But on a new patient cohort the
+Both models score around 0.99 on their in-domain test. But on a new patient cohort the
 no-norm model collapses to 0.615 balanced accuracy while the Macenko model holds at 0.911,
-a +0.30 generalisation gain from stain normalisation. This is the textbook
-computational-pathology failure mode, where training on raw tiles overfits to the training
-set's stain and then fails on patients stained differently. (The no-norm arm also pays a
-realistic train-raw / test-normalised domain-shift penalty, which is exactly what a deployed
-system avoids by normalising its inputs.)
+a +0.30 generalisation gain from stain normalisation. It is the failure mode stain
+normalisation is meant to prevent: train on raw tiles, overfit to the training set's stain,
+then fail on patients stained differently. (The no-norm arm also pays the train-raw /
+test-normalised domain-shift penalty a deployed system avoids by normalising its inputs.)
 
 The confusion matrices show where the no-norm model breaks down compared with the Macenko
 model on held-out patients (row-normalised):
@@ -185,15 +184,15 @@ model on held-out patients (row-normalised):
 Under stain shift the no-norm model sends `BACK`→`DEB` (background read as debris),
 `ADI`→`MUS`, `LYM`→`DEB` and `STR`→`MUS`, while tumour (`TUM`) survives. With normalisation
 the diagonal is clean, and the only soft spot is `STR`↔`MUS` (stroma versus smooth muscle),
-which is a genuine morphological similarity.
+a known morphological similarity.
 
 ### Interpretability: where the model looks
 
 ![Grad-CAM grid](reports/figures/gradcam_grid.png)
 
 Grad-CAM on held-out tiles (Macenko model), titled *true → predicted*. Green is correct, red
-marks the two known weak spots (`STR→TUM`, `LYM→DEB`). The model attends to dense nuclei and
-glandular structure on tumour and epithelium rather than to background.
+marks the two known weak spots (`STR→TUM`, `LYM→DEB`). On tumour and epithelium the model
+attends to dense nuclei and glandular structure, and largely ignores the background.
 
 <details><summary>Training-stability (learning curves)</summary>
 
@@ -215,20 +214,20 @@ normalisation change both the input and the prediction. The trained model is com
 
 ![Streamlit demo](reports/figures/demo_screenshot.png)
 
-## Three honest notes (they are part of the methodology)
+## Three caveats (they are part of the methodology)
 
 1. In-domain splits are not patient-disjoint. The 100K release doesn't expose reliable
    per-tile patient ids, so each arm's in-domain test is an optimistic upper bound.
    `CRC-VAL-HE-7K` (50 disjoint patients, a separate release) is the true held-out test,
-   which is precisely why the external comparison is the number that matters.
+   which is why the external comparison is the number that matters.
 2. The two 100K releases have non-corresponding filenames: the same images, randomly renamed
-   (verified zero overlap). So there is no shared internal test across arms. Each arm uses
+   (I verified zero overlap). So there is no shared internal test across arms. Each arm uses
    its own split, the external 7K is the shared clean comparison, and the no-norm arm's
-   in-domain test (NONORM domain) is a reference only, not cross-comparable.
+   in-domain test (NONORM domain) serves only as a reference.
 3. The two sets differ in intrinsic difficulty. CRC-VAL-HE-7K has been found to have higher
    class separability than the 100K, so they are not equivalent benchmarks. The external
-   result may be smaller or less intuitive than expected, and I report whatever it is rather
-   than tune for a clean story.
+   result may come out smaller or less intuitive than expected; I report whatever it is and
+   don't tune for a clean story.
 
 ## Roadmap
 

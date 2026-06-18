@@ -103,7 +103,7 @@ def gradcam_grid(model, bundle: dict, image_paths, device, out_path, ncols: int 
     """Render a grid of Grad-CAM overlays for the README figure.
 
     If ``true_labels`` is given, each title shows ``true → pred (prob)`` coloured
-    green/red for correct/incorrect — honest about both attention *and* failure cases.
+    green/red for correct/incorrect, showing both attention *and* failure cases.
     """
     import matplotlib
 

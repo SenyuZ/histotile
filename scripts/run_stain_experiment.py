@@ -106,7 +106,7 @@ def main(argv: list[str] | None = None) -> None:
 
 
 def _interpretation(results: dict[str, dict[str, float]]) -> str:
-    """One honest, number-driven sentence centred on the clean external comparison."""
+    """One number-driven sentence centred on the clean external comparison."""
     if not {"no-norm", "Macenko"} <= set(results):
         return ""
     ext_n, ext_m = results["no-norm"]["external"], results["Macenko"]["external"]

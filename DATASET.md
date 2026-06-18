@@ -38,7 +38,7 @@ histotile-fetch --dataset all --out data        # ~16–18 GB total
 histotile-fetch --dataset 7k --out data
 ```
 
-## Two honest caveats (stated up front because they matter)
+## Two caveats (stated up front because they matter)
 
 1. Patient leakage in the in-domain splits. The 100K release does not expose reliable
    per-tile patient ids, so each arm's in-domain train/val/test split is not

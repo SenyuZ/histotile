@@ -3,7 +3,7 @@
 Headline metrics are deliberately **balanced accuracy + macro-F1 + macro
 one-vs-rest AUC**, not raw accuracy: the NCT-CRC ``BACK`` (background) class is
 trivially separable and inflates plain accuracy, so a macro/balanced view is the
-honest summary. AUC needs probabilities, so :func:`compute_metrics` accepts an
+representative summary. AUC needs probabilities, so :func:`compute_metrics` accepts an
 optional ``y_prob``.
 
 Adapted from my ``solarsoil`` project.

@@ -100,7 +100,7 @@ def assign_internal_splits(
     patient-disjoint.** The 100K release does not expose reliable per-tile patient
     ids (``df['patient']`` is mostly null), so a clean patient-wise split is not
     possible here. This is the split the leakage caveat refers to: internal metrics
-    from it are optimistic upper bounds. The honest, patient-disjoint generalisation
+    from it are optimistic upper bounds. The patient-disjoint generalisation
     measure comes from evaluating on CRC-VAL-HE-7K (50 disjoint patients), which is
     why that external set — not this split — carries the headline claim.
     """

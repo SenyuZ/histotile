@@ -12,14 +12,14 @@ and a controlled **stain-normalisation experiment** with a held-out-patient test
 set. The ML engine is shared in spirit with the author's
 [`solarsoil`](../solar_panels) project, so the portfolio reads as one codebase.
 
-> **Status (v1 — complete).** Installable, unit-tested (12/12) package; the full
+> **Status (v1 — complete).** Installable, unit-tested (13/13) package; the full
 > stain experiment ran on the complete **100K + NONORM** releases on Apple-Silicon
 > **MPS**. **Headline result: on held-out patients (CRC-VAL-HE-7K), training on
 > Macenko-normalised tiles reaches 0.911 balanced accuracy vs 0.615 without
 > normalisation — a +0.30 cross-patient generalisation gain.** All figures below are
 > real; full numbers in [`reports/results.md`](reports/results.md). The interactive
-> Streamlit demo runs locally.
-> **v2:** HED stain-augmentation arm, UMAP feature-space figure, hosted demo link.
+> Streamlit demo is **[live](https://histotile.streamlit.app)** (and runs locally).
+> **v2:** HED stain-augmentation arm, UMAP feature-space figure.
 
 ---
 
@@ -208,9 +208,9 @@ Both arms on shared axes — stable convergence, val tracking train, no overfitt
 
 ## Interactive demo
 
-**▶️ Live demo:** _<!-- paste the Streamlit Community Cloud URL here after deploying -->
-deploy in two clicks — see [`DEPLOY.md`](DEPLOY.md)._
+**▶️ Live demo:** <https://histotile.streamlit.app>
 &nbsp;|&nbsp; **Run locally:** `streamlit run app/streamlit_app.py`
+&nbsp;|&nbsp; deploy notes: [`DEPLOY.md`](DEPLOY.md)
 
 Drop a tile (or pick an example) → predicted tissue class + probabilities + Grad-CAM,
 with a **live Macenko toggle** to watch stain normalisation change the input and the
@@ -239,10 +239,9 @@ self-contained — no GPU, CPU inference is sub-second.
 
 - **v1 — done:** EDA → Macenko vs no-norm → ResNet18 (+ from-scratch CNN baseline) →
   balanced/macro metrics + AUC + confusion → external held-out-patient validation +
-  gap chart → Grad-CAM → local Streamlit demo → tests.
+  gap chart → Grad-CAM → Streamlit demo (hosted on Community Cloud) → tests.
 - **v2:** HED stain-augmentation arm (+ Macenko+HED) for a 4-condition matrix; UMAP
-  feature-space figure (stain "batch effect"); **host the Streamlit demo** (Community
-  Cloud) and put the live link here.
+  feature-space figure (stain "batch effect").
 
 ## References
 

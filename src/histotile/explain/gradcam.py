@@ -7,7 +7,7 @@ plausible tissue (tumour epithelium, stroma) rather than background — exactly 
 interpretability signal a pathology reviewer wants.
 
 Implemented by hand (not pytorch-grad-cam) to keep the mechanism explicit and the
-dependency surface small. Adapted from the author's ``solarsoil`` project.
+dependency surface small. Adapted from my ``solarsoil`` project.
 """
 from __future__ import annotations
 

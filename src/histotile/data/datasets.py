@@ -11,7 +11,7 @@ tissue) with **no colour jitter**, so that stain handling is the *only* colour
 variable in the experiment. HED colour augmentation arrives as an explicit v2
 condition in :mod:`histotile.preprocess.stain`.
 
-Adapted from the author's ``solarsoil`` project.
+Adapted from my ``solarsoil`` project.
 """
 from __future__ import annotations
 

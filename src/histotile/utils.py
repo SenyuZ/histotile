@@ -1,7 +1,7 @@
 """Shared utilities: reproducibility, device selection, config & IO helpers.
 
 Kept dependency-light; ``torch`` is imported lazily so the data/EDA utilities can
-run without a deep-learning stack. Adapted from the author's ``solarsoil`` project.
+run without a deep-learning stack. Adapted from my ``solarsoil`` project.
 """
 from __future__ import annotations
 

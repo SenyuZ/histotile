@@ -6,7 +6,7 @@ reviewer actually asks: does **stain normalisation** improve **cross-patient
 generalisation**, and *where* does the model look (**Grad-CAM**)?
 
 The ML engine (training engine, metrics, Grad-CAM, manifest-based splits) is
-adapted from the author's ``solarsoil`` project so the portfolio reads as one
+adapted from my ``solarsoil`` project so the portfolio reads as one
 coherent codebase.
 """
 from __future__ import annotations

@@ -1,13 +1,13 @@
-"""Interactive demo: drop an H&E tile → tissue class + Grad-CAM + live Macenko toggle.
+"""Interactive demo: drop in an H&E tile and get a tissue class, Grad-CAM, and a Macenko toggle.
 
 Run locally::
 
     streamlit run app/streamlit_app.py
 
-The single most clickable artifact in the repo: a reviewer can upload a tile (or pick
-an example), see the predicted tissue class with probabilities, see *where* the model
-looked (Grad-CAM), and toggle **Macenko normalisation** on/off to watch the input —
-and the prediction — change. Mirrors the caching pattern of the GraFT Streamlit GUI.
+You can upload a tile or pick an example, see the predicted tissue class with its
+probabilities, see where the model looked (Grad-CAM), and toggle Macenko normalisation
+on and off to watch the input and the prediction change. It reuses the caching pattern
+from my GraFT Streamlit GUI.
 """
 from __future__ import annotations
 

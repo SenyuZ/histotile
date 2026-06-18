@@ -1,7 +1,7 @@
 # Hosting the demo (Streamlit Community Cloud)
 
 The interactive demo (`app/streamlit_app.py`) runs on the free
-[Streamlit Community Cloud](https://share.streamlit.io) with no extra setup —
+[Streamlit Community Cloud](https://share.streamlit.io) with no extra setup, since
 the model and dependencies are already in the repo.
 Live app: <https://histotile.streamlit.app>.
 
@@ -16,7 +16,7 @@ Live app: <https://histotile.streamlit.app>.
   the package being pip-installed on the cloud.
 - **Device**: `get_device("auto")` returns CPU on the cloud; inference + Grad-CAM for a
   single tile are sub-second.
-- **Runtime**: pin **Python 3.12** in the app's Advanced settings — the pinned CPU
+- **Runtime**: pin **Python 3.12** in the app's Advanced settings. The pinned CPU
   torch wheels exist for cp311/cp312 only, so a Python 3.13 runtime fails to resolve
   `torch==2.12.0+cpu`.
 

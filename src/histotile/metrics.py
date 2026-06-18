@@ -6,7 +6,7 @@ trivially separable and inflates plain accuracy, so a macro/balanced view is the
 honest summary. AUC needs probabilities, so :func:`compute_metrics` accepts an
 optional ``y_prob``.
 
-Adapted from the author's ``solarsoil`` project.
+Adapted from my ``solarsoil`` project.
 """
 from __future__ import annotations
 

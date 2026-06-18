@@ -6,7 +6,7 @@ the stain experiment. ``build_model`` returns ``(model, head)`` so the trainer c
 build a head-only optimizer for staged fine-tuning, and ``gradcam_target_layer``
 locates the last spatial conv block for each architecture.
 
-Adapted from the author's ``solarsoil`` project.
+Adapted from my ``solarsoil`` project.
 """
 from __future__ import annotations
 
